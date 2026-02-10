@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { budgets as initialBudgets, Budget as BudgetType } from "@/data/mockData";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, CheckCircle2, Pencil } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Pencil, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,9 @@ const Budget = () => {
   const [budgetList, setBudgetList] = useState<BudgetType[]>(initialBudgets);
   const [editingBudget, setEditingBudget] = useState<BudgetType | null>(null);
   const [newLimit, setNewLimit] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatLimit, setNewCatLimit] = useState("");
 
   const handleSave = () => {
     const parsed = Number(newLimit);
@@ -27,14 +30,44 @@ const Budget = () => {
     setEditingBudget(null);
   };
 
+  const handleCreate = () => {
+    const parsed = Number(newCatLimit);
+    const name = newCatName.trim();
+    if (!name) {
+      toast.error("Please enter a category name");
+      return;
+    }
+    if (budgetList.some((b) => b.category.toLowerCase() === name.toLowerCase())) {
+      toast.error("This category already exists");
+      return;
+    }
+    if (isNaN(parsed) || parsed <= 0) {
+      toast.error("Please enter a valid limit greater than 0");
+      return;
+    }
+    setBudgetList((prev) => [
+      ...prev,
+      { id: String(Date.now()), category: name, limit: parsed, spent: 0 },
+    ]);
+    toast.success(`${name} budget created with ₹${parsed.toLocaleString()} limit`);
+    setShowCreate(false);
+    setNewCatName("");
+    setNewCatLimit("");
+  };
+
   const totalSpent = budgetList.reduce((s, b) => s + b.spent, 0);
   const totalLimit = budgetList.reduce((s, b) => s + b.limit, 0);
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-        <h1 className="text-2xl font-display font-bold text-foreground">Budget Manager</h1>
-        <p className="text-muted-foreground mt-1">Set limits and track your spending</p>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-display font-bold text-foreground">Budget Manager</h1>
+          <p className="text-muted-foreground mt-1">Set limits and track your spending</p>
+        </div>
+        <Button onClick={() => setShowCreate(true)} size="sm" className="gap-1.5">
+          <Plus className="h-4 w-4" /> New Category
+        </Button>
       </motion.div>
 
       {/* Summary */}
@@ -126,6 +159,30 @@ const Budget = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingBudget(null)}>Cancel</Button>
             <Button onClick={handleSave}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Dialog */}
+      <Dialog open={showCreate} onOpenChange={(open) => { if (!open) { setShowCreate(false); setNewCatName(""); setNewCatLimit(""); } }}>
+        <DialogContent className="sm:max-w-md glass-card border-border">
+          <DialogHeader>
+            <DialogTitle>New Budget Category</DialogTitle>
+            <DialogDescription>Add a new spending category with a monthly limit</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="cat-name">Category Name</Label>
+              <Input id="cat-name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="e.g. Subscriptions" maxLength={30} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cat-limit">Monthly Limit (₹)</Label>
+              <Input id="cat-limit" type="number" min={1} value={newCatLimit} onChange={(e) => setNewCatLimit(e.target.value)} placeholder="Enter amount" onKeyDown={(e) => e.key === "Enter" && handleCreate()} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowCreate(false); setNewCatName(""); setNewCatLimit(""); }}>Cancel</Button>
+            <Button onClick={handleCreate}>Create</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
