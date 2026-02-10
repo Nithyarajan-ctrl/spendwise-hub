@@ -2,8 +2,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { budgets as initialBudgets, Budget as BudgetType } from "@/data/mockData";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, CheckCircle2, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,7 @@ const Budget = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [newCatLimit, setNewCatLimit] = useState("");
+  const [deletingBudget, setDeletingBudget] = useState<BudgetType | null>(null);
 
   const handleSave = () => {
     const parsed = Number(newLimit);
@@ -53,6 +55,13 @@ const Budget = () => {
     setShowCreate(false);
     setNewCatName("");
     setNewCatLimit("");
+  };
+
+  const handleDelete = () => {
+    if (!deletingBudget) return;
+    setBudgetList((prev) => prev.filter((b) => b.id !== deletingBudget.id));
+    toast.success(`${deletingBudget.category} budget deleted`);
+    setDeletingBudget(null);
   };
 
   const totalSpent = budgetList.reduce((s, b) => s + b.spent, 0);
@@ -107,6 +116,13 @@ const Budget = () => {
                     aria-label={`Edit ${b.category} budget`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => setDeletingBudget(b)}
+                    className="p-1 rounded-md hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
+                    aria-label={`Delete ${b.category} budget`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                   {isOver ? (
                     <AlertTriangle className="h-4 w-4 text-warning" />
@@ -179,7 +195,23 @@ const Budget = () => {
               <Label htmlFor="cat-limit">Monthly Limit (₹)</Label>
               <Input id="cat-limit" type="number" min={1} value={newCatLimit} onChange={(e) => setNewCatLimit(e.target.value)} placeholder="Enter amount" onKeyDown={(e) => e.key === "Enter" && handleCreate()} />
             </div>
-          </div>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deletingBudget} onOpenChange={(open) => !open && setDeletingBudget(null)}>
+        <AlertDialogContent className="glass-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Budget Category</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete the "{deletingBudget?.category}" budget? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setShowCreate(false); setNewCatName(""); setNewCatLimit(""); }}>Cancel</Button>
             <Button onClick={handleCreate}>Create</Button>
