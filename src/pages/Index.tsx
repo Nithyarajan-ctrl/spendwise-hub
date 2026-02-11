@@ -1,12 +1,16 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { TrendingDown, TrendingUp, Wallet, ArrowLeftRight } from "lucide-react";
+import { TrendingDown, TrendingUp, Wallet, ArrowLeftRight, SendHorizontal } from "lucide-react";
 import { StatCard } from "@/components/StatCard";
 import { TransactionRow } from "@/components/TransactionRow";
 import { transactions, weeklySpending } from "@/data/mockData";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts";
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { QuickPay } from "@/components/QuickPay";
 
 const Index = () => {
+  const [showQuickPay, setShowQuickPay] = useState(false);
   const totalSpent = transactions.filter(t => t.type === "debit").reduce((s, t) => s + t.amount, 0);
   const totalIncome = transactions.filter(t => t.type === "credit").reduce((s, t) => s + t.amount, 0);
   const recentTx = transactions.slice(0, 5);
@@ -17,8 +21,16 @@ const Index = () => {
         <h1 className="text-2xl md:text-3xl font-display font-bold text-foreground">
           Good evening 👋
         </h1>
-        <p className="text-muted-foreground mt-1">Here's your financial overview</p>
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground mt-1">Here's your financial overview</p>
+          <Button onClick={() => setShowQuickPay(true)} className="gap-2">
+            <SendHorizontal className="h-4 w-4" />
+            Quick Pay
+          </Button>
+        </div>
       </motion.div>
+
+      <QuickPay open={showQuickPay} onOpenChange={setShowQuickPay} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Total Balance" value={`₹${(totalIncome - totalSpent).toLocaleString()}`} subtitle="Across all UPI apps" icon={Wallet} delay={0.1} />
